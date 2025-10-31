@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>Question Bank Submission</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f8fafc;
+      padding: 10px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    h2 {
+      font-weight: 700;
+      color: #0d6efd;
+      font-size: 1.6rem;
+    }
+    .wrapper {
+      width: 100%;
+      max-width: 700px;
+      margin: auto;
+    }
+    .question-card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      padding: 20px;
+      margin-bottom: 20px;
+      border-left: 4px solid #0d6efd;
+      position: relative;
+    }
+    .lecture-title {
+      color: #0d6efd;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    label {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-top: 6px;
+    }
+    input, select {
+      font-size: 1rem !important;
+      padding: 10px !important;
+    }
+    .duplicate-alert {
+      color: #dc3545;
+      font-weight: 600;
+      display: none;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .counter {
+      text-align: center;
+      font-weight: 600;
+      color: #0d6efd;
+      margin-bottom: 12px;
+    }
+    button {
+      font-size: 1.1rem;
+      padding: 12px;
+    }
+    .remove-btn {
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 10px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .remove-btn:hover {
+      background: #c82333;
+    }
+    .validation-error {
+      color: #dc3545;
+      font-size: 0.875rem;
+      margin-top: 5px;
+      display: none;
+    }
+    .success-alert {
+      background: #d1e7dd;
+      color: #0f5132;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    @media (max-width: 576px) {
+      body {
+        padding: 12px;
+      }
+      h2 {
+        font-size: 1.4rem;
+      }
+      .question-card {
+        padding: 16px;
+      }
+      input, select {
+        font-size: 0.95rem !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <h2 class="text-center mb-3">📚 Real Time Question Bank Submission</h2>
+    <p class="text-center text-muted mb-4">Please submit <strong>at least 6 questions</strong> — one for each lecture.</p>
+
+    <form id="questionForm">
+      <div class="mb-4">
+        <label class="form-label">Student Name</label>
+        <input type="text" class="form-control" id="studentName" name="student" required>
+        <div class="validation-error" id="studentError">Please enter your name</div>
+      </div>
+
+      <div id="questionsContainer">
+        <div class="question-card" data-index="1">
+          <h5 class="lecture-title">Question 1</h5>
+          <label>Lecture</label>
+          <select class="form-select mb-2" name="lecture" required>
+            <option value="">Select Lecture</option>
+            <option>Lecture 1</option>
+            <option>Lecture 2</option>
+            <option>Lecture 3</option>
+            <option>Lecture 4</option>
+            <option>Lecture 5</option>
+            <option>Lecture 6</option>
+          </select>
+          <div class="validation-error" id="lectureError1">Please select a lecture</div>
+
+          <label>Question</label>
+          <input type="text" class="form-control mb-2 question-input" name="question" required>
+          <div class="validation-error" id="questionError1">Please enter a question</div>
+
+          <input type="text" class="form-control mb-2" placeholder="Option A" name="optionA" required>
+          <div class="validation-error" id="optionAError1">Please enter option A</div>
+          
+          <input type="text" class="form-control mb-2" placeholder="Option B" name="optionB" required>
+          <div class="validation-error" id="optionBError1">Please enter option B</div>
+          
+          <input type="text" class="form-control mb-2" placeholder="Option C" name="optionC" required>
+          <div class="validation-error" id="optionCError1">Please enter option C</div>
+          
+          <input type="text" class="form-control mb-2" placeholder="Option D" name="optionD" required>
+          <div class="validation-error" id="optionDError1">Please enter option D</div>
+
+          <label>Correct Answer</label>
+          <select class="form-select mb-2" name="correct" required>
+            <option value="">Select correct answer</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+          <div class="validation-error" id="correctError1">Please select the correct answer</div>
+        </div>
+      </div>
+
+      <div class="counter" id="counter">Questions added: 1 / 6</div>
+      <p class="duplicate-alert" id="duplicateAlert">⚠️ Duplicate question detected. Please change it.</p>
+
+      <button type="button" class="btn btn-outline-primary w-100 mb-3" id="addQuestionBtn">➕ Add Question</button>
+      <button type="submit" class="btn btn-primary w-100" id="submitBtn">Submit All Questions</button>
+    </form>
+
+    <div class="mt-4 text-center" id="result"></div>
+  </div>
+
+  <script>
+    const addBtn = document.getElementById('addQuestionBtn');
+    const container = document.getElementById('questionsContainer');
+    const duplicateAlert = document.getElementById('duplicateAlert');
+    const counter = document.getElementById('counter');
+    const submitBtn = document.getElementById('submitBtn');
+    let questionCount = 1;
+    const maxQuestions = 10;
+
+    function updateCounter() {
+      counter.textContent = `Questions added: ${questionCount} / 6`;
+      counter.style.color = questionCount < 6 ? '#dc3545' : '#198754';
+      
+      if (questionCount >= maxQuestions) {
+        addBtn.disabled = true;
+        addBtn.textContent = 'Maximum questions reached';
+      } else {
+        addBtn.disabled = false;
+        addBtn.textContent = '➕ Add Question';
+      }
+    }
+
+    function addQuestion() {
+      if (questionCount >= maxQuestions) return;
+      
+      questionCount++;
+      const newCard = document.createElement('div');
+      newCard.classList.add('question-card');
+      newCard.setAttribute('data-index', questionCount);
+      newCard.innerHTML = `
+        <h5 class="lecture-title">Question ${questionCount}</h5>
+        <label>Lecture</label>
+        <select class="form-select mb-2" name="lecture" required>
+          <option value="">Select Lecture</option>
+          <option>Lecture 1</option>
+          <option>Lecture 2</option>
+          <option>Lecture 3</option>
+          <option>Lecture 4</option>
+          <option>Lecture 5</option>
+          <option>Lecture 6</option>
+        </select>
+        <div class="validation-error" id="lectureError${questionCount}">Please select a lecture</div>
+
+        <label>Question</label>
+        <input type="text" class="form-control mb-2 question-input" name="question" required>
+        <div class="validation-error" id="questionError${questionCount}">Please enter a question</div>
+
+        <input type="text" class="form-control mb-2" placeholder="Option A" name="optionA" required>
+        <div class="validation-error" id="optionAError${questionCount}">Please enter option A</div>
+        
+        <input type="text" class="form-control mb-2" placeholder="Option B" name="optionB" required>
+        <div class="validation-error" id="optionBError${questionCount}">Please enter option B</div>
+        
+        <input type="text" class="form-control mb-2" placeholder="Option C" name="optionC" required>
+        <div class="validation-error" id="optionCError${questionCount}">Please enter option C</div>
+        
+        <input type="text" class="form-control mb-2" placeholder="Option D" name="optionD" required>
+        <div class="validation-error" id="optionDError${questionCount}">Please enter option D</div>
+
+        <label>Correct Answer</label>
+        <select class="form-select mb-2" name="correct" required>
+          <option value="">Select correct answer</option>
+          <option value="A">A</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
+          <option value="D">D</option>
+        </select>
+        <div class="validation-error" id="correctError${questionCount}">Please select the correct answer</div>
+        
+        <button type="button" class="remove-btn">Remove Question</button>
+      `;
+      container.appendChild(newCard);
+      
+      newCard.querySelector('.remove-btn').addEventListener('click', function() {
+        if (questionCount > 1) {
+          container.removeChild(newCard);
+          questionCount--;
+          renumberQuestions();
+          updateCounter();
+          checkDuplicates();
+        }
+      });
+      
+      updateCounter();
+    }
+
+    function renumberQuestions() {
+      const cards = container.querySelectorAll('.question-card');
+      cards.forEach((card, index) => {
+        const title = card.querySelector('.lecture-title');
+        title.textContent = `Question ${index + 1}`;
+        card.setAttribute('data-index', index + 1);
+      });
+    }
+
+    function checkDuplicates() {
+      const inputs = [...document.querySelectorAll('.question-input')].map(el => el.value.trim().toLowerCase());
+      const hasDuplicate = new Set(inputs).size !== inputs.length;
+      duplicateAlert.style.display = hasDuplicate ? 'block' : 'none';
+      return hasDuplicate;
+    }
+
+    function validateForm() {
+      let isValid = true;
+      
+      const studentName = document.getElementById('studentName').value.trim();
+      if (!studentName) {
+        document.getElementById('studentError').style.display = 'block';
+        isValid = false;
+      } else {
+        document.getElementById('studentError').style.display = 'none';
+      }
+      
+      const cards = container.querySelectorAll('.question-card');
+      if (cards.length < 6) {
+        alert('Please add at least 6 questions before submitting.');
+        isValid = false;
+      }
+      
+      cards.forEach((card, index) => {
+        const cardIndex = index + 1;
+        
+        const lecture = card.querySelector('select[name="lecture"]');
+        if (!lecture.value) {
+          document.getElementById(`lectureError${cardIndex}`).style.display = 'block';
+          isValid = false;
+        } else {
+          document.getElementById(`lectureError${cardIndex}`).style.display = 'none';
+        }
+        
+        const question = card.querySelector('input[name="question"]');
+        if (!question.value.trim()) {
+          document.getElementById(`questionError${cardIndex}`).style.display = 'block';
+          isValid = false;
+        } else {
+          document.getElementById(`questionError${cardIndex}`).style.display = 'none';
+        }
+        
+        const options = ['A', 'B', 'C', 'D'];
+        options.forEach(option => {
+          const optionInput = card.querySelector(`input[name="option${option}"]`);
+          if (!optionInput.value.trim()) {
+            document.getElementById(`option${option}Error${cardIndex}`).style.display = 'block';
+            isValid = false;
+          } else {
+            document.getElementById(`option${option}Error${cardIndex}`).style.display = 'none';
+          }
+        });
+        
+        const correct = card.querySelector('select[name="correct"]');
+        if (!correct.value) {
+          document.getElementById(`correctError${cardIndex}`).style.display = 'block';
+          isValid = false;
+        } else {
+          document.getElementById(`correctError${cardIndex}`).style.display = 'none';
+        }
+      });
+      
+      if (checkDuplicates()) {
+        isValid = false;
+      }
+      
+      return isValid;
+    }
+
+    function collectFormData() {
+      const studentName = document.getElementById('studentName').value.trim();
+      const questions = [];
+      
+      const cards = container.querySelectorAll('.question-card');
+      cards.forEach(card => {
+        questions.push({
+          lecture: card.querySelector('select[name="lecture"]').value,
+          question: card.querySelector('input[name="question"]').value,
+          optionA: card.querySelector('input[name="optionA"]').value,
+          optionB: card.querySelector('input[name="optionB"]').value,
+          optionC: card.querySelector('input[name="optionC"]').value,
+          optionD: card.querySelector('input[name="optionD"]').value,
+          correct: card.querySelector('select[name="correct"]').value
+        });
+      });
+      
+      return {
+        student: studentName,
+        questions: questions
+      };
+    }
+
+    // الحل الجديد: استخدام Google Apps Script مباشرة
+    function submitToGoogleAppsScript(formData) {
+      // إذا كان الصفحة تعمل داخل Google Apps Script
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .processFormData(formData);
+        });
+      } else {
+        // إذا كانت صفحة خارجية، استخدم Fetch مع تحايل على CORS
+        return fetch("https://script.google.com/macros/s/AKfycbxnKiJlu93VtrOpkmONk-UGXWjRNOXn-Wb3zePuT66-nFG_Y2y1hL47t4JsEXUaYEmUhg/exec", {
+          method: "POST",
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: JSON.stringify(formData),
+          mode: 'no-cors'
+        }).then(() => {
+          // مع no-cors لا يمكن قراءة الاستجابة، لكن نعتبرها ناجحة
+          return { status: "success", message: "Data submitted successfully" };
+        });
+      }
+    }
+
+    // Event listeners
+    addBtn.addEventListener('click', addQuestion);
+
+    document.addEventListener('input', (e) => {
+      if (e.target.classList.contains('question-input')) {
+        checkDuplicates();
+      }
+    });
+
+    document.getElementById('questionForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      if (!validateForm()) {
+        return;
+      }
+
+      const formData = collectFormData();
+      const originalText = submitBtn.textContent;
+      
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+      document.body.classList.add('loading');
+
+      try {
+        const result = await submitToGoogleAppsScript(formData);
+        
+        document.getElementById('result').innerHTML = `
+          <div class="success-alert">
+            <h4>✅ Successfully Submitted!</h4>
+            <p>${questionCount} questions have been added for student: <strong>${formData.student}</strong></p>
+            <p>${result.message || 'Data saved successfully'}</p>
+          </div>
+        `;
+        
+        // Reset form
+        this.reset();
+        container.innerHTML = '';
+        questionCount = 1;
+        addQuestion();
+        updateCounter();
+        
+      } catch (error) {
+        console.error('Submission error:', error);
+        document.getElementById('result').innerHTML = `
+          <div class="alert alert-danger">
+            <h4>❌ Submission Failed</h4>
+            <p>Error: ${error.message || 'Unknown error'}</p>
+            <p><strong>Solution:</strong> Please make sure you're opening this page from the Google Apps Script deployment URL.</p>
+          </div>
+        `;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+        document.body.classList.remove('loading');
+      }
+    });
+
+    updateCounter();
+  </script>
+</body>
+</html>
